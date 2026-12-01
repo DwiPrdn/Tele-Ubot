@@ -1,0 +1,11 @@
+.env
+vault/
+data/
+logs/
+build/
+*.so
+*.c
+*.pyc
+__pycache__/
+src/build_secret.pxi
+*.session*

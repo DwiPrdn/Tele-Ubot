@@ -1,0 +1,20 @@
+[Unit]
+Description=Hardened Telegram Userbot (Cython Native + AES-256-GCM Path/Inode Vault)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+# Edit YOUR_USER and /path/to/tele-ubot before installing to /etc/systemd/system/
+User=YOUR_USER
+Group=YOUR_USER
+WorkingDirectory=/path/to/tele-ubot
+Environment="PATH=/usr/local/bin:/usr/bin:/bin"
+ExecStart=/path/to/tele-ubot/start.sh
+Restart=on-failure
+RestartSec=5
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target
