@@ -1,17 +1,49 @@
-# Hardened Telegram Userbot (Cython Native + AES-256-GCM Path/Inode Vault)
+# Tele-Ubot — Hardened Telegram Userbot (Cython Native + AES-256-GCM Vault)
 
-Telegram Userbot pribadi yang dikompilasi ke binary native Cython (`.so`) dengan:
-- **Zero Plaintext `.session` di Disk:** 100% `StringSession` di RAM, disimpan terenkripsi **AES-256-GCM + Scrypt (`n=32768`)** di `vault/session.enc` dengan binding **Canonical Path + Inode (`st_dev:st_ino`) + `/etc/machine-id` + UID + secret acak di dalam binary `.so`**.
-- **Owner PIN Guard** pada `./login.sh` (fail-closed anti-overwrite).
-- **Encrypted Source Backup (`vault/core_src.enc`)** untuk upgrade fitur tanpa login OTP ulang.
-- **Fitur:** `.info` (Raffzz Userbot Dashboard), `.ping`, `.speedtest`, `.secstatus`, `.afk`, `.pmguard`, `.approve`/`.disapprove`, `.aigm`, `.aigr`, `.setstyle`, `.save`, `.tr`, `.calc`, `.id`, `.del`, `.purge`, `.tagall`, `.ban`, `.kick`, `.mute`, `.pin`, `.promote`, `.demote`, `.add`.
+[![Python](https://img.shields.io/badge/Python-3.12%2B-blue?logo=python&logoColor=white)](https://www.python.org/)
+[![Cython](https://img.shields.io/badge/Compiled-Cython%20ELF%20.so-orange)](https://cython.org/)
+[![Telethon](https://img.shields.io/badge/Telegram-Telethon%20MTProto-blueviolet?logo=telegram&logoColor=white)](https://github.com/LonamiWebs/Telethon)
+[![Encryption](https://img.shields.io/badge/Vault-AES--256--GCM%20%2B%20Scrypt-red?logo=letsencrypt&logoColor=white)](#security-architecture)
 
-## Build & Install di Server Baru
+A security-hardened personal Telegram Userbot compiled into stripped native **Cython ELF shared libraries (`.so`)** with a zero-plaintext encrypted session vault bound to the host machine and filesystem inode.
+
+---
+
+## Security Architecture
+
+- **Native Compiled Core (`vault.so` & `ubot_core.so`)**: `src/build_cython.py` compiles the vault and userbot logic into stripped native `.so` binaries with a fresh 32-byte random `BUILD_SECRET` embedded at compile time, backs up the source encrypted in `vault/core_src.enc`, and wipes plaintext `src/`.
+- **Zero Plaintext `.session` on Disk**: 100% in-memory Telethon `StringSession`, persisted strictly encrypted in `vault/session.enc` using **AES-256-GCM + Scrypt (`n=32768`)** bound to:
+  - Canonical installation path (`realpath`)
+  - Filesystem device & inode (`st_dev:st_ino`) — blocks `cp` / `mv` cloning
+  - Host `/etc/machine-id` & Linux `UID`
+  - Compile-time random `BUILD_SECRET` inside `vault.so`
+- **Fail-Closed Owner PIN Guard**: `./login.sh` requires an Owner PIN (Scrypt-hashed in `vault/.pin_lock`) before overwriting an active session.
+- **Zero-Relogin Upgrades**: Rebuild `ubot_core.so` directly from encrypted `vault/core_src.enc` without ever triggering Telegram OTP login again.
+
+---
+
+## Command Reference
+
+- **System & Diagnostics**: `.info` (Live System Stats PNG Dashboard), `.ping`, `.speedtest`, `.secstatus`, `.id`
+- **AFK & PM Guard**: `.afk [reason]`, `.pmguard on|off`, `.approve`, `.disapprove`, `.list`
+- **AI & Utilities**: `.aigm <prompt>` (Google Gemini), `.aigr <prompt>` (Groq), `.setstyle <style|reset>`, `.save` (saves protected/self-destruct media to Saved Messages), `.tr [lang] [text]`, `.calc <expr>`, `.del`, `.purge`
+- **Group Moderation**: `.tagall`, `.ban`, `.kick`, `.mute`, `.pin`, `.unpin`, `.promote [title]`, `.demote`, `.add`
+
+---
+
+## Build & Install
+
 ```bash
 cp .env.example .env && chmod 600 .env
-# Isi TG_API_ID, TG_API_HASH, GEMINI_KEYS, GROQ_KEY di .env
-python3 src/build_cython.py   # otomatis compile .so, enkripsi core_src.enc, & hapus src/
-./login.sh
-sudo cp tele-ubot.service /etc/systemd/system/ && sudo systemctl daemon-reload
+# Fill in TG_API_ID, TG_API_HASH, GEMINI_KEYS, and GROQ_KEY in .env
+pip install cython cryptography telethon pillow psutil aiohttp
+python3 src/build_cython.py   # compiles .so binaries, seals vault/core_src.enc, wipes plaintext src/
+./login.sh                    # interactive Telegram login + Owner PIN setup
+```
+
+Edit `YOUR_USER` and `/path/to/tele-ubot` in `tele-ubot.service`, then enable 24/7 background execution:
+```bash
+sudo cp tele-ubot.service /etc/systemd/system/
+sudo systemctl daemon-reload
 sudo systemctl enable --now tele-ubot.service
 ```
