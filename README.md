@@ -41,9 +41,13 @@ python3 src/build_cython.py   # compiles .so binaries, seals vault/core_src.enc,
 ./login.sh                    # interactive Telegram login + Owner PIN setup
 ```
 
-Edit `YOUR_USER` and `/path/to/tele-ubot` in `tele-ubot.service`, then enable 24/7 background execution:
+Install and enable 24/7 background execution with the multi-instance safe systemd installer (automatically detects existing `tele-ubot.service` collisions on shared VPS hosts and suggests a unique name such as `tele-ubot-<user>`):
 ```bash
-sudo cp tele-ubot.service /etc/systemd/system/
-sudo systemctl daemon-reload
-sudo systemctl enable --now tele-ubot.service
+./setup-service.sh                      # interactive; auto-detects service name conflicts
+# Optional flags:
+# ./setup-service.sh --name tele-ubot-alice   # explicit custom service name
+# ./setup-service.sh --user                   # non-sudo user systemd (~/.config/systemd/user/)
+# ./setup-service.sh --dry-run                # preview detected name & unit file without writing
 ```
+
+Or install manually by editing `YOUR_USER` and `/path/to/tele-ubot` in `tele-ubot.service` (use a unique `.service` filename if another instance is already running on the same VPS).
