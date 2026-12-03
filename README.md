@@ -33,15 +33,32 @@ A security-hardened personal Telegram Userbot compiled into stripped native **Cy
 
 ## Build & Install
 
+### 1. Automated Setup & Validation (Recommended)
+```bash
+git clone https://github.com/DwiPrdn/Tele-Ubot.git ~/tele-ubot
+cd ~/tele-ubot
+chmod +x install.sh
+./install.sh          # installs python3-dev/gcc, pip deps (venv), .env, and compiles vault.so + ubot_core.so
+# Read-only health check / installation validator:
+./install.sh --check
+```
+
+Manual steps (if preferred):
 ```bash
 cp .env.example .env && chmod 600 .env
 # Fill in TG_API_ID, TG_API_HASH, GEMINI_KEYS, and GROQ_KEY in .env
-pip install cython cryptography telethon pillow psutil aiohttp
-python3 src/build_cython.py   # compiles .so binaries, seals vault/core_src.enc, wipes plaintext src/
+python3 -m venv .venv && ./.venv/bin/pip install -r requirements.txt
+./.venv/bin/python src/build_cython.py   # compiles .so binaries, seals vault/core_src.enc, wipes plaintext src/
+```
+
+### 2. Configure `.env` & Login Telegram
+Fill in `TG_API_ID` & `TG_API_HASH` (plus `GEMINI_KEYS` / `GROQ_KEY`) in `.env`, then link your Telegram account:
+```bash
 ./login.sh                    # interactive Telegram login + Owner PIN setup
 ```
 
-Install and enable 24/7 background execution with the multi-instance safe systemd installer (automatically detects existing `tele-ubot.service` collisions on shared VPS hosts and suggests a unique name such as `tele-ubot-<user>`):
+### 3. Run 24/7 with `systemd`
+Install and enable background execution with the multi-instance safe systemd installer (automatically detects existing `tele-ubot.service` collisions on shared VPS hosts and suggests a unique name such as `tele-ubot-<user>`):
 ```bash
 ./setup-service.sh                      # interactive; auto-detects service name conflicts
 # Optional flags:
@@ -51,3 +68,9 @@ Install and enable 24/7 background execution with the multi-instance safe system
 ```
 
 Or install manually by editing `YOUR_USER` and `/path/to/tele-ubot` in `tele-ubot.service` (use a unique `.service` filename if another instance is already running on the same VPS).
+
+Validate anytime:
+```bash
+./install.sh --check
+sudo journalctl -u tele-ubot.service -f
+```

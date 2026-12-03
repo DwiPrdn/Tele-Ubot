@@ -5,6 +5,7 @@ with Canonical Path, Inode, UID & Machine-ID Binding.
 Compiled into a stripped native Cython shared object (.so).
 """
 import os
+import sys
 import stat
 import json
 import time
